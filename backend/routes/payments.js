@@ -1,16 +1,21 @@
+import 'dotenv/config';
+console.log('STRIPE_SECRET_KEY:', process.env.STRIPE_SECRET_KEY); // Debug line
 import express from 'express';
 import { body, validationResult } from 'express-validator';
 import Stripe from 'stripe';
-// Note: PayPal SDK has been deprecated, using REST API directly instead
-// import paypal from '@paypal/paypal-server-sdk';
 import Payment from '../models/Payment.js';
 import User from '../models/User.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Initialize Stripe
+// Verify Stripe secret key
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('STRIPE_SECRET_KEY is not defined in .env file');
+}
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+
 
 // PayPal configuration
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID;
