@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useService } from '@/contexts/ServiceContext';
 import AdminHeader from '@/components/admin/AdminHeader';
 import AdminStats from '@/components/admin/AdminStats';
@@ -13,7 +16,7 @@ import AddTruckForm from '@/components/admin/AddTruckForm';
 import PaymentForm from '@/components/PaymentForm';
 import GoogleMap from '@/components/GoogleMap';
 import { useSocket } from '@/contexts/SocketContext';
-import { Wrench, MessageSquare, Truck, CreditCard, MapPin, Plus } from 'lucide-react';
+import { Wrench, MessageSquare, Truck, CreditCard, MapPin, Plus, Palette } from 'lucide-react';
 
 const AdminDashboard = () => {
   const { requests, updateRequestStatus } = useService();
@@ -35,6 +38,28 @@ const AdminDashboard = () => {
 
   const handlePaymentSuccess = (paymentIntent) => {
     console.log('Payment successful:', paymentIntent);
+    
+    // Emit socket event for real-time payment notification
+    if (window.socket) {
+      window.socket.emit('admin-payment-received', {
+        amount: paymentIntent.amount,
+        currency: paymentIntent.currency || 'usd',
+        paymentIntentId: paymentIntent.id,
+        timestamp: new Date().toISOString()
+      });
+    }
+  };
+
+  const handleServiceRequestUpdate = (requestId, status, adminNotes) => {
+    // Emit socket event for real-time service request update
+    if (window.socket) {
+      window.socket.emit('service-request-status-updated', {
+        requestId,
+        status,
+        adminNotes,
+        timestamp: new Date().toISOString()
+      });
+    }
   };
 
   const pendingRequests = requests.filter(req => req.status === 'pending');
@@ -64,12 +89,15 @@ const AdminDashboard = () => {
         transition={{ duration: 0.6, delay: 0.2 }}
       >
         <Tabs defaultValue="requests" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 bg-black/50 border border-red-900/30">
+          <TabsList className="grid w-full grid-cols-6 bg-black/50 border border-red-900/30">
             <TabsTrigger value="requests" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
               <Wrench className="w-4 h-4 mr-2" /> Service Requests
             </TabsTrigger>
             <TabsTrigger value="trucks" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
               <Truck className="w-4 h-4 mr-2" /> Fleet Management
+            </TabsTrigger>
+            <TabsTrigger value="car-designs" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
+              <Palette className="w-4 h-4 mr-2" /> Car Designs
             </TabsTrigger>
             <TabsTrigger value="messages" className="data-[state=active]:bg-red-600 data-[state=active]:text-white">
               <MessageSquare className="w-4 h-4 mr-2" /> Messages
@@ -112,6 +140,65 @@ const AdminDashboard = () => {
                 <AddTruckForm onTruckAdded={handleTruckAdded} />
               </div>
               <TruckDispatch />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="car-designs">
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-white mb-6">Car Customization Designs</h2>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card className="glass-effect border-red-900/30">
+                  <CardHeader>
+                    <CardTitle className="text-white">Pending Reviews</CardTitle>
+                    <CardDescription className="text-gray-300">
+                      Car designs awaiting admin review
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-center p-6">
+                      <Palette className="h-12 w-12 mx-auto mb-3 text-blue-400" />
+                      <p className="text-gray-300 mb-4">
+                        Review and approve car customization designs from users
+                      </p>
+                      <Button 
+                        onClick={() => window.location.href = '/car-customization'}
+                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                      >
+                        View Designs
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="glass-effect border-red-900/30">
+                  <CardHeader>
+                    <CardTitle className="text-white">Design Statistics</CardTitle>
+                    <CardDescription className="text-gray-300">
+                      Overview of car customization activity
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-300">Total Designs</span>
+                        <Badge variant="secondary">24</Badge>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-300">Pending Review</span>
+                        <Badge variant="outline" className="text-yellow-400">8</Badge>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-300">Approved</span>
+                        <Badge variant="outline" className="text-green-400">12</Badge>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-gray-300">Rejected</span>
+                        <Badge variant="outline" className="text-red-400">4</Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </TabsContent>
 

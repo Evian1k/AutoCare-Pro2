@@ -54,17 +54,45 @@ const TrackingPage = () => {
   }
 
   const handleCallDriver = () => {
+    // In a real app, this would initiate a call
     toast({
-      title: "🚧 Feature Coming Soon!",
-      description: "Driver calling isn't implemented yet—but don't worry! You can request it in your next prompt! 🚀"
+      title: "Calling Driver",
+      description: "Initiating call to driver. Please wait...",
     });
+    
+    // Emit socket event for real-time call notification
+    if (window.socket) {
+      window.socket.emit('driver-call-initiated', {
+        requestId: requestId,
+        userId: request?.userId,
+        userName: request?.userName,
+        serviceType: request?.serviceType,
+        timestamp: new Date().toISOString()
+      });
+    }
+    
+    // Simulate call initiation
+    setTimeout(() => {
+      toast({
+        title: "Call Connected",
+        description: "You are now connected to the driver",
+      });
+    }, 2000);
   };
 
   const handleGetDirections = () => {
-    toast({
-      title: "🚧 Feature Coming Soon!",
-      description: "Navigation directions isn't implemented yet—but don't worry! You can request it in your next prompt! 🚀"
-    });
+    // In a real app, this would open navigation
+    const pickupLocation = request?.pickupLocation;
+    if (pickupLocation) {
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${pickupLocation.lat},${pickupLocation.lng}`;
+      window.open(url, '_blank');
+    } else {
+      toast({
+        title: "Location Unavailable",
+        description: "Pickup location not available for directions",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

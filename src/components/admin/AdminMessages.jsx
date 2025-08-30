@@ -41,6 +41,20 @@ const AdminMessages = () => {
     if (newMessage.trim() && selectedUser) {
       sendMessageToUser(selectedUser.id, newMessage);
       setNewMessage('');
+      
+      // Emit socket event for real-time admin message notification
+      if (window.socket) {
+        window.socket.emit('admin-message-sent', {
+          adminId: 'admin',
+          adminName: 'Admin',
+          userId: selectedUser.id,
+          userName: selectedUser.name,
+          message: newMessage,
+          messageType: 'admin_reply',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
       toast({
         title: "Reply sent!",
         description: `Your reply has been sent to ${selectedUser.name}.`,

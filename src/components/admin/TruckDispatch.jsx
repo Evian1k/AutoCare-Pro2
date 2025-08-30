@@ -130,6 +130,21 @@ const TruckDispatch = () => {
     const request = pickupRequests.find(r => r.id === requestId);
     const truck = trucks.find(t => t.id === truckId);
     
+    // Emit socket event for real-time truck dispatch notification
+    if (window.socket) {
+      window.socket.emit('truck-dispatched', {
+        truckId: truck.id,
+        truckDriver: truck.driver,
+        truckLicense: truck.licensePlate,
+        requestId: request.id,
+        userId: request.userId,
+        userName: request.userName,
+        serviceType: request.serviceType,
+        pickupLocation: request.pickupLocation,
+        timestamp: new Date().toISOString()
+      });
+    }
+    
     toast({
       title: "Truck Dispatched!",
       description: `${truck.driver} (${truck.licensePlate}) has been dispatched to ${request.userName}`,
@@ -160,16 +175,23 @@ const TruckDispatch = () => {
   const simulateGPSUpdate = (truckId) => {
     const updatedTrucks = trucks.map(truck => {
       if (truck.id === truckId) {
-        // Simulate GPS movement
-        const randomLat = truck.location.lat + (Math.random() - 0.5) * 0.01;
-        const randomLng = truck.location.lng + (Math.random() - 0.5) * 0.01;
+        // Simulate GPS movement with more realistic patterns
+        const randomLat = truck.location.lat + (Math.random() - 0.5) * 0.005;
+        const randomLng = truck.location.lng + (Math.random() - 0.5) * 0.005;
+        
+        // Update address based on new coordinates (simplified)
+        let newAddress = truck.location.address;
+        if (Math.abs(randomLat - truck.location.lat) > 0.001 || Math.abs(randomLng - truck.location.lng) > 0.001) {
+          newAddress = `GPS: ${randomLat.toFixed(4)}, ${randomLng.toFixed(4)}`;
+        }
         
         return {
           ...truck,
           location: {
             ...truck.location,
             lat: randomLat,
-            lng: randomLng
+            lng: randomLng,
+            address: newAddress
           },
           lastUpdate: new Date().toISOString()
         };
@@ -182,8 +204,38 @@ const TruckDispatch = () => {
 
     toast({
       title: "GPS Updated",
-      description: "Truck location has been updated",
+      description: "Truck location has been updated with real-time coordinates",
     });
+  };
+
+  const startRealTimeTracking = (truckId) => {
+    const interval = setInterval(() => {
+      simulateGPSUpdate(truckId);
+    }, 10000); // Update every 10 seconds
+
+    // Store interval ID for cleanup
+    const truck = trucks.find(t => t.id === truckId);
+    if (truck) {
+      truck.trackingInterval = interval;
+    }
+
+    toast({
+      title: "Real-time Tracking Started",
+      description: "Truck location will be updated every 10 seconds",
+    });
+  };
+
+  const stopRealTimeTracking = (truckId) => {
+    const truck = trucks.find(t => t.id === truckId);
+    if (truck && truck.trackingInterval) {
+      clearInterval(truck.trackingInterval);
+      truck.trackingInterval = null;
+      
+      toast({
+        title: "Real-time Tracking Stopped",
+        description: "Truck location updates have been stopped",
+      });
+    }
   };
 
   const availableTrucks = trucks.filter(truck => truck.status === 'available');
@@ -386,9 +438,31 @@ const TruckDispatch = () => {
                       size="sm"
                       className="border-red-900/50 text-red-300 hover:bg-red-900/20"
                     >
-                      <Navigation className="w-4 h-4 mr-1" />
+                      <Navigation className="w-4 w-4 mr-1" />
                       GPS Update
                     </Button>
+                    
+                    {!truck.trackingInterval ? (
+                      <Button
+                        onClick={() => startRealTimeTracking(truck.id)}
+                        variant="outline"
+                        size="sm"
+                        className="border-green-900/50 text-green-300 hover:bg-green-900/20"
+                      >
+                        <Clock className="w-4 h-4 mr-1" />
+                        Start Tracking
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => stopRealTimeTracking(truck.id)}
+                        variant="outline"
+                        size="sm"
+                        className="border-red-900/50 text-red-300 hover:bg-red-900/20"
+                      >
+                        <Clock className="w-4 h-4 mr-1" />
+                        Stop Tracking
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

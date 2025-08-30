@@ -130,6 +130,83 @@ export const SocketProvider = ({ children }) => {
       // Just emit the event for components that need it
     });
 
+    newSocket.on('service-request-status-updated', (data) => {
+      console.log('Service request status updated:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'service',
+        title: 'Service Request Updated',
+        message: `Your ${data.serviceType} request status: ${data.status}`,
+        data
+      });
+    });
+
+    newSocket.on('new-service-request', (data) => {
+      console.log('New service request:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'service',
+        title: 'New Service Request',
+        message: `New ${data.serviceType} request received`,
+        data
+      });
+    });
+
+    newSocket.on('car-customization-submitted', (data) => {
+      console.log('Car customization submitted:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'customization',
+        title: 'Car Design Submitted',
+        message: `New car customization design submitted`,
+        data
+      });
+    });
+
+    newSocket.on('payment-completed', (data) => {
+      console.log('Payment completed:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'payment',
+        title: 'Payment Completed',
+        message: `Payment of $${data.amount} completed successfully`,
+        data
+      });
+    });
+
+    newSocket.on('driver-call-initiated', (data) => {
+      console.log('Driver call initiated:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'call',
+        title: 'Driver Call Initiated',
+        message: `User initiated call to driver`,
+        data
+      });
+    });
+
+    newSocket.on('user-message-sent', (data) => {
+      console.log('User message sent:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'message',
+        title: 'New User Message',
+        message: `New message from ${data.userName}`,
+        data
+      });
+    });
+
+    newSocket.on('admin-message-sent', (data) => {
+      console.log('Admin message sent:', data);
+      addNotification({
+        id: Date.now(),
+        type: 'message',
+        title: 'Admin Reply Sent',
+        message: `Admin replied to ${data.userName}`,
+        data
+      });
+    });
+
     setSocket(newSocket);
 
     return () => {
@@ -178,6 +255,24 @@ export const SocketProvider = ({ children }) => {
     }
   };
 
+  const submitCarCustomization = (data) => {
+    if (socket && isConnected) {
+      socket.emit('car-customization-submitted', data);
+    }
+  };
+
+  const updateServiceRequestStatus = (data) => {
+    if (socket && isConnected) {
+      socket.emit('service-request-status-updated', data);
+    }
+  };
+
+  const sendPaymentNotification = (data) => {
+    if (socket && isConnected) {
+      socket.emit('payment-completed', data);
+    }
+  };
+
   const value = {
     socket,
     isConnected,
@@ -188,7 +283,10 @@ export const SocketProvider = ({ children }) => {
     sendMessage,
     updateTruckLocation,
     sendPickupRequest,
-    dispatchTruck
+    dispatchTruck,
+    submitCarCustomization,
+    updateServiceRequestStatus,
+    sendPaymentNotification
   };
 
   return (

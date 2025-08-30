@@ -20,6 +20,7 @@ import analyticsRoutes from './routes/analytics.js';
 import dashboardRoutes from './routes/dashboard.js';
 import paymentRoutes from './routes/payments.js';
 import locationRoutes from './routes/locations.js';
+import carCustomizationRoutes from './routes/carCustomization.js';
 
 // Import middleware
 import { authenticateToken } from './middleware/auth.js';
@@ -86,6 +87,7 @@ app.use(`/api/${apiVersion}/analytics`, authenticateToken, analyticsRoutes);
 app.use(`/api/${apiVersion}/dashboard`, authenticateToken, dashboardRoutes);
 app.use(`/api/${apiVersion}/payments`, authenticateToken, paymentRoutes);
 app.use(`/api/${apiVersion}/locations`, authenticateToken, locationRoutes);
+app.use(`/api/${apiVersion}/car-customization`, authenticateToken, carCustomizationRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -113,7 +115,8 @@ app.get('/', (req, res) => {
       branches: `/api/${apiVersion}/branches`,
       bookings: `/api/${apiVersion}/bookings`,
       analytics: `/api/${apiVersion}/analytics`,
-      dashboard: `/api/${apiVersion}/dashboard`
+      dashboard: `/api/${apiVersion}/dashboard`,
+      carCustomization: `/api/${apiVersion}/car-customization`
     }
   });
 });
@@ -161,6 +164,60 @@ io.on('connection', (socket) => {
   socket.on('truck-dispatched', (data) => {
     // Notify the specific user
     socket.to(`user-${data.userId}`).emit('truck-dispatch-update', data);
+  });
+
+  // Handle service request status updates
+  socket.on('service-request-status-updated', (data) => {
+    // Notify the specific user
+    socket.to(`user-${data.userId}`).emit('service-request-status-updated', data);
+  });
+
+  // Handle new service requests
+  socket.on('new-service-request', (data) => {
+    // Notify all admins
+    socket.to('admin-room').emit('new-service-request', data);
+  });
+
+  // Handle car customization submissions
+  socket.on('car-customization-submitted', (data) => {
+    // Notify all admins
+    socket.to('admin-room').emit('car-customization-submitted', data);
+  });
+
+  // Handle payment completions
+  socket.on('payment-completed', (data) => {
+    // Notify all admins
+    socket.to('admin-room').emit('payment-completed', data);
+  });
+
+  // Handle admin payment received
+  socket.on('admin-payment-received', (data) => {
+    // Notify all admins
+    socket.to('admin-room').emit('admin-payment-received', data);
+  });
+
+  // Handle user payment completed
+  socket.on('user-payment-completed', (data) => {
+    // Notify the specific user
+    socket.to(`user-${data.userId}`).emit('user-payment-completed', data);
+  });
+
+  // Handle driver call initiated
+  socket.on('driver-call-initiated', (data) => {
+    // Notify admins about the call
+    socket.to('admin-room').emit('driver-call-initiated', data);
+  });
+
+  // Handle user message sent
+  socket.on('user-message-sent', (data) => {
+    // Notify all admins
+    socket.to('admin-room').emit('user-message-sent', data);
+  });
+
+  // Handle admin message sent
+  socket.on('admin-message-sent', (data) => {
+    // Notify the specific user
+    socket.to(`user-${data.userId}`).emit('admin-message-sent', data);
   });
 
   socket.on('disconnect', () => {

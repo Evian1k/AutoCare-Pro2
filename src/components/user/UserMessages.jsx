@@ -27,6 +27,18 @@ const UserMessages = () => {
     if (newMessage.trim()) {
       sendMessage(newMessage);
       setNewMessage('');
+      
+      // Emit socket event for real-time message notification
+      if (window.socket) {
+        window.socket.emit('user-message-sent', {
+          userId: user.id,
+          userName: user.name,
+          message: newMessage,
+          messageType: 'text',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
       toast({
         title: "Message sent!",
         description: "Your message has been sent to the admin team.",

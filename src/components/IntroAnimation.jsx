@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Car, Truck, Users, MapPin, Zap } from 'lucide-react';
+import { Car, Truck, Users, MapPin, Zap, CreditCard, Bell, Palette } from 'lucide-react';
 
 const IntroAnimation = ({ onAnimationComplete }) => {
   const [currentStep, setCurrentStep] = useState(0);
@@ -29,6 +29,24 @@ const IntroAnimation = ({ onAnimationComplete }) => {
       icon: MapPin,
       title: "GPS Tracking",
       subtitle: "Live Location Sharing",
+      color: "from-orange-600 to-red-600"
+    },
+    {
+      icon: Palette,
+      title: "3D Car Customization",
+      subtitle: "Design Your Dream Car",
+      color: "from-pink-600 to-purple-600"
+    },
+    {
+      icon: CreditCard,
+      title: "Secure Payments",
+      subtitle: "Multiple Payment Methods",
+      color: "from-green-600 to-blue-600"
+    },
+    {
+      icon: Bell,
+      title: "Real-time Notifications",
+      subtitle: "Stay Updated Instantly",
       color: "from-orange-600 to-red-600"
     },
     {

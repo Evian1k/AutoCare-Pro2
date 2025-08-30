@@ -12,6 +12,7 @@ import UserDashboard from '@/pages/UserDashboard';
 import AdminDashboard from '@/pages/AdminDashboard';
 import ServiceRequest from '@/pages/ServiceRequest.jsx';
 import TrackingPage from '@/pages/TrackingPage.jsx';
+import CarCustomizationPage from '@/pages/CarCustomizationPage.jsx';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { MessageProvider } from '@/contexts/MessageContext';
 import MyVehiclesPage from '@/pages/MyVehiclesPage';
@@ -91,6 +92,14 @@ function App() {
                       <TrackingPage />
                     </ProtectedRoute>
                   } 
+                />
+                <Route
+                  path="/car-customization"
+                  element={
+                    <ProtectedRoute>
+                      <CarCustomizationPage />
+                    </ProtectedRoute>
+                  }
                 />
                 <Route
                   path="/my-vehicles"

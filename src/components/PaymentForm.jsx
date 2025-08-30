@@ -98,25 +98,48 @@ const PaymentFormContent = ({ onPaymentSuccess, onPaymentError }) => {
       // Payment succeeded
       try {
         const token = localStorage.getItem('token');
-        await fetch('/api/v1/payments/confirm-payment', {
+        const response = await fetch('/api/v1/payments/confirm-payment', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({
-            paymentIntentId: paymentIntent.id
+            paymentIntentId: paymentIntent.id,
+            amount: amount,
+            currency: currency,
+            description: description || 'AutoCare Pro Service Payment'
           })
         });
 
-        onPaymentSuccess && onPaymentSuccess(paymentIntent);
-        
-        // Reset form
-        setAmount('');
-        setDescription('');
-        setClientSecret('');
+        if (response.ok) {
+          const result = await response.json();
+          
+          // Emit socket event for real-time payment notification
+          if (window.socket) {
+            window.socket.emit('payment-completed', {
+              amount: amount,
+              currency: currency,
+              description: description || 'AutoCare Pro Service Payment',
+              paymentIntentId: paymentIntent.id,
+              paymentMethod: 'stripe',
+              status: 'completed',
+              timestamp: new Date().toISOString()
+            });
+          }
+
+          onPaymentSuccess && onPaymentSuccess(paymentIntent);
+          
+          // Reset form
+          setAmount('');
+          setDescription('');
+          setClientSecret('');
+        } else {
+          throw new Error('Payment confirmation failed');
+        }
       } catch (err) {
         console.error('Payment confirmation error:', err);
+        setError('Payment confirmation failed. Please contact support.');
       }
       setIsProcessing(false);
     }

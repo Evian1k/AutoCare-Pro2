@@ -127,7 +127,9 @@ export const MessageProvider = ({ children }) => {
       // Send message to backend
       const messageData = {
         text: text,
-        recipientId: user.isAdmin ? null : undefined // Admin needs to specify recipient
+        recipientId: user.isAdmin ? null : undefined, // Admin needs to specify recipient
+        timestamp: new Date().toISOString(),
+        messageType: 'text'
       };
       
       const response = await apiService.sendMessage(messageData);
@@ -157,6 +159,16 @@ export const MessageProvider = ({ children }) => {
         if (!user.isAdmin) {
           saveUserToMessageList(user);
         }
+
+        // Emit socket event for real-time updates
+        if (window.socket) {
+          window.socket.emit('new-message', {
+            senderId: user.id,
+            recipientId: conversationId,
+            text: text,
+            timestamp: new Date().toISOString()
+          });
+        }
       } else {
         throw new Error(response.message || 'Failed to send message');
       }
@@ -169,7 +181,8 @@ export const MessageProvider = ({ children }) => {
         sender: user.isAdmin ? 'admin' : 'user',
         text,
         timestamp: new Date().toISOString(),
-        pending: true // Mark as pending sync
+        pending: true, // Mark as pending sync
+        messageType: 'text'
       };
       
       const conversationId = user.id;
