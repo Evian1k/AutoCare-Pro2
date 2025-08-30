@@ -49,11 +49,32 @@ const ServiceRequest = () => {
 
     try {
       const request = createServiceRequest(formData);
+      
+      // Emit socket event for real-time service request notification
+      if (window.socket) {
+        window.socket.emit('new-service-request', {
+          requestId: request.id,
+          serviceType: formData.serviceType,
+          userId: request.userId,
+          priority: formData.urgency === 'urgent' ? 'high' : 'normal',
+          estimatedCost: request.estimatedCost,
+          vehicleInfo: formData.vehicleInfo,
+          urgency: formData.urgency,
+          timestamp: new Date().toISOString()
+        });
+      }
+
       toast({
         title: "Request Submitted!",
         description: `Your ${formData.serviceType} request has been submitted successfully. Request ID: ${request.id}`,
       });
-      navigate('/dashboard');
+      
+      // Navigate to tracking page if it's a pickup request
+      if (formData.serviceType === 'Vehicle Pickup') {
+        navigate(`/tracking/${request.id}`);
+      } else {
+        navigate('/dashboard');
+      }
     } catch (error) {
       toast({
         title: "Submission Failed",

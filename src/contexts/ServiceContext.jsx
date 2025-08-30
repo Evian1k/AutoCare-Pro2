@@ -95,12 +95,29 @@ export const ServiceProvider = ({ children }) => {
       createdAt: new Date().toISOString(),
       estimatedCompletion: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       suggestedParts: SPARE_PARTS[requestData.serviceType] || [],
-      trackingEnabled: requestData.serviceType === 'Vehicle Pickup'
+      trackingEnabled: requestData.serviceType === 'Vehicle Pickup',
+      priority: requestData.urgency === 'urgent' ? 'high' : 'normal',
+      estimatedCost: calculateEstimatedCost(requestData.serviceType),
+      paymentStatus: 'pending'
     };
-    
+
     const updatedRequests = [newRequest, ...requests];
     setRequests(updatedRequests);
     localStorage.setItem(`autocare_requests_${user.id}`, JSON.stringify(updatedRequests));
+    
+    // Emit socket event for real-time service request notification
+    if (window.socket) {
+      window.socket.emit('new-service-request', {
+        requestId: newRequest.id,
+        serviceType: newRequest.serviceType,
+        userId: newRequest.userId,
+        priority: newRequest.priority,
+        estimatedCost: newRequest.estimatedCost,
+        vehicleInfo: newRequest.vehicleInfo,
+        urgency: newRequest.urgency,
+        timestamp: new Date().toISOString()
+      });
+    }
     
     if (user.isAdmin) {
       const notification = {
@@ -121,6 +138,21 @@ export const ServiceProvider = ({ children }) => {
     return newRequest;
   };
 
+  const calculateEstimatedCost = (serviceType) => {
+    const baseCosts = {
+      'Brake Repair': 150,
+      '3000km Routine Maintenance': 80,
+      'Vehicle Pickup': 50,
+      'Oil Change': 45,
+      'Tire Replacement': 200,
+      'Engine Diagnostic': 60,
+      'Transmission Service': 120,
+      'AC Repair': 100
+    };
+    
+    return baseCosts[serviceType] || 100;
+  };
+
   const updateRequestStatus = (requestId, status, adminNotes = '') => {
     const allRequests = getAllRequests();
     const updatedRequests = allRequests.map(req => 
@@ -133,6 +165,10 @@ export const ServiceProvider = ({ children }) => {
             ...(status === 'approved' && req.trackingEnabled && {
               truckLocation: { lat: -1.2921, lng: 36.8219 }, // Nairobi coordinates
               estimatedArrival: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+            }),
+            ...(status === 'completed' && {
+              completionDate: new Date().toISOString(),
+              finalCost: req.estimatedCost
             })
           }
         : req
@@ -154,6 +190,17 @@ export const ServiceProvider = ({ children }) => {
     
     const request = updatedRequests.find(req => req.id === requestId);
     if (request) {
+      // Emit socket event for real-time status update
+      if (window.socket) {
+        window.socket.emit('service-request-status-updated', {
+          requestId: requestId,
+          status: status,
+          userId: request.userId,
+          serviceType: request.serviceType,
+          timestamp: new Date().toISOString()
+        });
+      }
+
       const notification = {
         id: `notif_${Date.now()}`,
         type: 'status_update',

@@ -99,6 +99,16 @@ router.post('/confirm-payment', [
         timestamp: new Date()
       });
 
+      // Also emit to user's room for real-time updates
+      io.to(`user-${req.user._id}`).emit('payment-completed', {
+        userId: req.user._id,
+        userName: req.user.name,
+        amount: paymentIntent.amount / 100,
+        currency: paymentIntent.currency,
+        paymentIntentId: paymentIntent.id,
+        timestamp: new Date()
+      });
+
       res.json({
         success: true,
         message: 'Payment confirmed successfully',
@@ -133,9 +143,82 @@ router.get('/config', (req, res) => {
   res.json({
     success: true,
     data: {
-      publishableKey: process.env.STRIPE_PUBLISHABLE_KEY
+      publishableKey: process.env.STRIPE_PUBLISHABLE_KEY,
+      supportedMethods: ['stripe', 'paypal', 'mpesa', 'wallet'],
+      currencies: ['usd', 'eur', 'gbp', 'kes']
     }
   });
+});
+
+// @route   GET /api/v1/payments/wallet-balance
+// @desc    Get user wallet balance
+// @access  Private
+router.get('/wallet-balance', (req, res) => {
+  try {
+    // In a real app, this would fetch from database
+    const balance = Math.random() * 1000; // Simulate balance
+    
+    res.json({
+      success: true,
+      balance: balance.toFixed(2)
+    });
+  } catch (error) {
+    console.error('Get wallet balance error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error retrieving wallet balance'
+    });
+  }
+});
+
+// @route   POST /api/v1/payments/wallet-topup
+// @desc    Top up user wallet
+// @access  Private
+router.post('/wallet-topup', [
+  body('amount').isNumeric().withMessage('Amount must be a number'),
+  body('method').isIn(['card', 'paypal', 'mpesa']).withMessage('Invalid payment method')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        errors: errors.array()
+      });
+    }
+
+    const { amount, method } = req.body;
+
+    // In a real app, this would process the top-up and update database
+    const newBalance = Math.random() * 1000 + parseFloat(amount);
+
+    // Broadcast wallet top-up to admins
+    const io = req.app.get('socketio');
+    io.to('admin-room').emit('wallet-topup-completed', {
+      userId: req.user._id,
+      userName: req.user.name,
+      amount: amount,
+      method: method,
+      newBalance: newBalance.toFixed(2),
+      timestamp: new Date()
+    });
+
+    res.json({
+      success: true,
+      message: 'Wallet topped up successfully',
+      data: {
+        newBalance: newBalance.toFixed(2),
+        topUpAmount: amount
+      }
+    });
+
+  } catch (error) {
+    console.error('Wallet top-up error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error topping up wallet'
+    });
+  }
 });
 
 // @route   POST /api/v1/payments/webhook
